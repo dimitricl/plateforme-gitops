@@ -1,0 +1,5 @@
+resources:
+  - demo.yaml
+images:
+  - name: ghcr.io/dimitricl/plateforme-gitops-demo
+    newTag: "0000000000000000000000000000000000000000" # replaced by the CI with the commit SHA

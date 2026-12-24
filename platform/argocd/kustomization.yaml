@@ -1,0 +1,6 @@
+resources:
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/crds/application-crd.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/crds/applicationset-crd.yaml # the server watches it
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/crds/appproject-crd.yaml
+  - base
+  - access.yaml

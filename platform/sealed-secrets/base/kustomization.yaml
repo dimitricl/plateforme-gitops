@@ -1,0 +1,23 @@
+namespace: sealed-secrets
+resources:
+  # Without the upstream RBAC: it can read and write every Secret of the cluster.
+  - https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/controller-norbac.yaml
+patches:
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: sealed-secrets-controller
+        namespace: kube-system
+      spec:
+        strategy: {type: Recreate, rollingUpdate: null}
+        template:
+          spec:
+            serviceAccountName: sealed-secrets-controller
+            containers:
+              - name: sealed-secrets-controller
+                # One key, saved once: a renewed key would be missing from the backup.
+                args: [--all-namespaces=false, --additional-namespaces=cloudflared, --key-renew-period=0]
+                resources:
+                  requests: {cpu: 10m, memory: 32Mi}
+                  limits: {cpu: 200m, memory: 96Mi}

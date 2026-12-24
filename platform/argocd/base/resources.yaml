@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: argocd-application-controller}
+spec:
+  template:
+    spec:
+      containers:
+        - name: argocd-application-controller
+          resources:
+            requests: {cpu: 100m, memory: 200Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: argocd-repo-server}
+spec:
+  strategy: {type: Recreate}
+  template:
+    spec:
+      initContainers:
+        - name: copyutil
+          resources: &repo
+            requests: {cpu: 50m, memory: 100Mi}
+            limits: {cpu: 500m, memory: 320Mi}
+      containers:
+        - name: argocd-repo-server
+          resources: *repo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: argocd-server}
+spec:
+  strategy: {type: Recreate}
+  template:
+    spec:
+      containers:
+        - name: argocd-server
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: argocd-redis}
+spec:
+  strategy: {type: Recreate}
+  template:
+    spec:
+      initContainers:
+        - name: secret-init
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+      containers:
+        - name: redis
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 96Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}

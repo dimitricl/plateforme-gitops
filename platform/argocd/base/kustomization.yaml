@@ -1,0 +1,19 @@
+namespace: argocd
+resources:
+  # The "namespace" flavour has no ClusterRole: Argo CD only reaches the namespaces granted in ../access.yaml.
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/namespace-install.yaml
+patches:
+  # Not used here: SSO, notifications, ApplicationSet.
+  - target: {name: argocd-(dex-server|notifications-.*|applicationset-controller)}
+    patch: |
+      $patch: delete
+      kind: any
+      metadata: {name: any}
+  # Replaced by one stricter policy in ../access.yaml.
+  - target: {kind: NetworkPolicy}
+    patch: |
+      $patch: delete
+      kind: any
+      metadata: {name: any}
+  - path: settings.yaml
+  - path: resources.yaml

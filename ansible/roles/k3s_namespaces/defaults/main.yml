@@ -1,0 +1,18 @@
+k3s_namespaces_k3s_version: v1.37.3+k3s1
+k3s_namespaces_part_of: plateforme-gitops
+
+# Hard ceilings. Together: 2176Mi of memory limits, 370m of CPU requests, no storage.
+# See docs/budget.md before raising one: another project shares the same cap.
+k3s_namespaces_list:
+  - name: argocd
+    pod_security: baseline
+    quota: {pods: "8", requests.cpu: 250m, requests.memory: 640Mi, limits.cpu: "2", limits.memory: 1536Mi}
+  - name: sealed-secrets
+    pod_security: restricted
+    quota: {pods: "2", requests.cpu: 40m, requests.memory: 64Mi, limits.cpu: 400m, limits.memory: 192Mi}
+  - name: cloudflared
+    pod_security: restricted
+    quota: {pods: "2", requests.cpu: 50m, requests.memory: 64Mi, limits.cpu: 400m, limits.memory: 256Mi}
+  - name: demo
+    pod_security: restricted
+    quota: {pods: "3", requests.cpu: 30m, requests.memory: 96Mi, limits.cpu: 600m, limits.memory: 192Mi}

@@ -1,0 +1,7 @@
+- name: Check k3s
+  ansible.builtin.import_tasks: verify.yml
+
+- name: Delete the platform namespaces
+  ansible.builtin.command: k3s kubectl delete namespace {{ item }} --timeout=120s
+  loop: "{{ (k3s_namespaces_all.stdout | from_json)['items'] | map(attribute='metadata.name') | intersect(k3s_namespaces_list | map(attribute='name')) }}"
+  changed_when: true

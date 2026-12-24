@@ -1,0 +1,47 @@
+# Read only. The role never installs, upgrades, restarts or configures k3s.
+- name: Read the version
+  ansible.builtin.command: k3s --version
+  register: k3s_namespaces_version
+  changed_when: false
+  check_mode: false
+
+- name: Read the k3s configuration
+  ansible.builtin.slurp:
+    src: /etc/rancher/k3s/config.yaml
+  register: k3s_namespaces_config
+  no_log: true
+
+- name: Read the node
+  ansible.builtin.command: k3s kubectl get nodes -o json
+  register: k3s_namespaces_nodes
+  changed_when: false
+  check_mode: false
+
+- name: Check that k3s is as expected
+  ansible.builtin.assert:
+    that:
+      - k3s_namespaces_k3s_version in k3s_namespaces_version.stdout
+      - k3s_namespaces_cfg.disable | sort == ['servicelb', 'traefik']
+      - k3s_namespaces_node | length == 1
+      - (k3s_namespaces_node[0].status.conditions | selectattr('type', 'eq', 'Ready') | first).status == 'True'
+      - k3s_namespaces_node[0].status.conditions | rejectattr('type', 'eq', 'Ready') | selectattr('status', 'eq', 'True') | length == 0
+    fail_msg: k3s differs from the audited state. Nothing was changed.
+    success_msg: k3s {{ k3s_namespaces_k3s_version }} is healthy
+  vars:
+    k3s_namespaces_cfg: "{{ k3s_namespaces_config.content | b64decode | from_yaml }}"
+    k3s_namespaces_node: "{{ (k3s_namespaces_nodes.stdout | from_json)['items'] }}"
+
+- name: Read the existing namespaces
+  ansible.builtin.command: k3s kubectl get namespaces -o json
+  register: k3s_namespaces_all
+  changed_when: false
+  check_mode: false
+
+# An existing namespace that lacks our label (kube-system, other applications) is never adopted nor deleted.
+- name: Refuse namespaces that are not ours
+  ansible.builtin.assert:
+    that: item.metadata.labels['app.kubernetes.io/part-of'] | default('') == k3s_namespaces_part_of
+    fail_msg: "{{ item.metadata.name }} exists and does not belong to {{ k3s_namespaces_part_of }}. Nothing was changed."
+    quiet: true
+  loop: "{{ (k3s_namespaces_all.stdout | from_json)['items'] | selectattr('metadata.name', 'in', k3s_namespaces_list | map(attribute='name')) }}"
+  loop_control: {label: "{{ item.metadata.name }}"}

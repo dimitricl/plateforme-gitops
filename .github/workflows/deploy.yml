@@ -1,0 +1,84 @@
+# Scan -> tests -> image -> new tag in Git. Argo CD, inside the cluster, pulls the rest: GitHub never reaches the server.
+name: deploy
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+
+env:
+  IMAGE: ghcr.io/dimitricl/plateforme-gitops-demo
+
+jobs:
+  sentinelle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: dimitricl/sentinelle-ci@v1
+        with: {fail-on: high}
+
+  tests:
+    needs: sentinelle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Unit tests
+        run: cd apps/demo && python3 -m unittest -v
+      - name: Install kubeconform
+        run: |
+          curl -fsSLo kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+          echo "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  kubeconform.tar.gz" | sha256sum -c
+          sudo tar -xzf kubeconform.tar.gz -C /usr/local/bin kubeconform
+      - name: Validate the manifests
+        run: scripts/validate.sh
+
+  # Branches build the image too, without publishing it.
+  image:
+    needs: tests
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: apps/demo
+          platforms: linux/arm64
+          build-args: GIT_SHA=${{ github.sha }}
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          push: ${{ github.ref == 'refs/heads/main' }}
+
+  # A push made with github.token starts no workflow: this commit cannot loop.
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: main}
+      - name: Write the new tag
+        run: |
+          sed -i "s/newTag: .*/newTag: \"$GITHUB_SHA\"/" apps/demo/k8s/kustomization.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Deploy demo $GITHUB_SHA" apps/demo/k8s/kustomization.yaml
+          git push

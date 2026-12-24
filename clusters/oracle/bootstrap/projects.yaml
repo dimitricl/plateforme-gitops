@@ -1,0 +1,28 @@
+# Argo CD creates an all-powerful "default" project unless one exists: this one allows nothing.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: default, namespace: argocd}
+spec: {}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: root, namespace: argocd}
+spec:
+  sourceRepos: [https://github.com/dimitricl/plateforme-gitops.git]
+  destinations: [{server: https://kubernetes.default.svc, namespace: argocd}]
+  namespaceResourceWhitelist: [{group: argoproj.io, kind: Application}]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: apps, namespace: argocd}
+spec:
+  sourceRepos: [https://github.com/dimitricl/plateforme-gitops.git]
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: cloudflared}
+    - {server: https://kubernetes.default.svc, namespace: demo}
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: "", kind: Service}
+    - {group: "", kind: ConfigMap}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: bitnami.com, kind: SealedSecret}

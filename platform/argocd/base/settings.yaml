@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: argocd-cm}
+data:
+  timeout.reconciliation: 60s
+  timeout.reconciliation.jitter: 10s
+  # Watch only the kinds we deploy: less memory and fewer rights.
+  resource.respectRBAC: normal
+  resource.inclusions: |
+    - apiGroups: [""]
+      kinds: [Pod, Service, ConfigMap]
+      clusters: ["*"]
+    - apiGroups: [apps]
+      kinds: [Deployment, ReplicaSet]
+      clusters: ["*"]
+    - apiGroups: [networking.k8s.io]
+      kinds: [NetworkPolicy]
+      clusters: ["*"]
+    - apiGroups: [bitnami.com]
+      kinds: [SealedSecret]
+      clusters: ["*"]
+    - apiGroups: [argoproj.io]
+      kinds: [Application]
+      clusters: ["*"]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: argocd-cmd-params-cm}
+data:
+  # Plain HTTP inside the pod: the UI is only reached through kubectl port-forward over SSH.
+  server.insecure: "true"
+  controller.status.processors: "5"
+  controller.operation.processors: "2"
+  reposerver.parallelism.limit: "1"

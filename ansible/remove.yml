@@ -1,0 +1,10 @@
+# Deletes the platform namespaces and everything inside them. Never touches k3s or other namespaces.
+- name: Remove the platform namespaces
+  hosts: oracle
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Remove the namespaces
+      ansible.builtin.include_role:
+        name: k3s_namespaces
+        tasks_from: remove

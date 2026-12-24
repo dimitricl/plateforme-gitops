@@ -1,0 +1,29 @@
+- name: Check k3s
+  ansible.builtin.import_tasks: verify.yml
+
+# Exit code 1 means "differences". A dry run fails in a namespace that does not exist yet, hence the plain diff.
+- name: Compare with the cluster
+  ansible.builtin.shell:
+    cmd: if k3s kubectl get namespace {{ item.name }} >/dev/null 2>&1; then k3s kubectl diff -f -; else diff -u /dev/null -; fi
+    stdin: "{{ lookup('ansible.builtin.template', 'namespace.yaml.j2') }}"
+  loop: "{{ k3s_namespaces_list }}"
+  loop_control: {label: "{{ item.name }}"}
+  register: k3s_namespaces_diff
+  changed_when: k3s_namespaces_diff.rc == 1
+  failed_when: k3s_namespaces_diff.rc > 1
+  check_mode: false
+
+- name: Show the differences
+  ansible.builtin.debug:
+    msg: "{{ item.stdout_lines }}"
+  loop: "{{ k3s_namespaces_diff.results | selectattr('changed') }}"
+  loop_control: {label: "{{ item.item.name }}"}
+  when: ansible_diff_mode
+
+- name: Apply the namespaces, quotas and default limits
+  ansible.builtin.command:
+    cmd: k3s kubectl apply -f -
+    stdin: "{{ lookup('ansible.builtin.template', 'namespace.yaml.j2') }}"
+  loop: "{{ k3s_namespaces_diff.results | selectattr('changed') | map(attribute='item') }}"
+  loop_control: {label: "{{ item.name }}"}
+  changed_when: true

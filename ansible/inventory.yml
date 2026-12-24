@@ -1,0 +1,4 @@
+# "oracle" is an SSH alias from ~/.ssh/config: no address is stored in Git.
+all:
+  hosts:
+    oracle:

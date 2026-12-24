@@ -1,0 +1,46 @@
+# The controller works in two namespaces only: its own (keys) and cloudflared (tunnel credentials).
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: sealed-secrets-controller, namespace: sealed-secrets}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: sealed-secrets-controller, namespace: sealed-secrets}
+rules:
+  - {apiGroups: [bitnami.com], resources: [sealedsecrets], verbs: [get, list, watch]}
+  - {apiGroups: [""], resources: [secrets], verbs: [get, list, watch, create]}
+  - {apiGroups: [""], resources: [events], verbs: [create, patch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: sealed-secrets-controller, namespace: sealed-secrets}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: sealed-secrets-controller}
+subjects: [{kind: ServiceAccount, name: sealed-secrets-controller, namespace: sealed-secrets}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: sealed-secrets-controller, namespace: cloudflared}
+rules:
+  - {apiGroups: [bitnami.com], resources: [sealedsecrets], verbs: [get, list, watch]}
+  - {apiGroups: [bitnami.com], resources: [sealedsecrets/status], verbs: [update]}
+  - {apiGroups: [""], resources: [secrets], verbs: [get, list, watch, create, update, delete]}
+  - {apiGroups: [""], resources: [events], verbs: [create, patch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: sealed-secrets-controller, namespace: cloudflared}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: sealed-secrets-controller}
+subjects: [{kind: ServiceAccount, name: sealed-secrets-controller, namespace: sealed-secrets}]
+---
+# Only the Kubernetes API: its Service, and the node behind it. Every other namespace stays closed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: isolation, namespace: sealed-secrets}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 10.43.0.1/32}}]
+      ports: [{protocol: TCP, port: 443}]
+    - to: [{ipBlock: {cidr: 10.0.0.0/16}}]
+      ports: [{protocol: TCP, port: 6443}]

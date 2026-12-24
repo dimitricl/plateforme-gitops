@@ -1,0 +1,6 @@
+- name: Check the existing k3s and manage the platform namespaces
+  hosts: oracle
+  become: true
+  gather_facts: false
+  roles:
+    - k3s_namespaces

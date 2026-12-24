@@ -1,0 +1,43 @@
+# Installs what Argo CD cannot install itself, and nothing else. One component at a time:
+#   ansible-playbook platform.yml -e components=platform/sealed-secrets
+- name: Install the platform components
+  hosts: oracle
+  become: true
+  gather_facts: false
+  vars:
+    components: platform/sealed-secrets,platform/argocd,clusters/oracle/bootstrap
+  tasks:
+    - name: Check k3s
+      ansible.builtin.include_role:
+        name: k3s_namespaces
+        tasks_from: verify
+
+    - name: Render the manifests on this machine
+      ansible.builtin.command: kubectl kustomize {{ playbook_dir }}/../{{ item }}
+      delegate_to: localhost
+      become: false
+      vars: {ansible_python_interpreter: "{{ ansible_playbook_python }}"}
+      loop: "{{ components.split(',') }}"
+      register: rendered
+      changed_when: false
+      check_mode: false
+
+    # Exit code 1 means "differences".
+    - name: Compare with the cluster
+      ansible.builtin.command:
+        cmd: k3s kubectl diff --server-side --field-manager=ansible -f -
+        stdin: "{{ item.stdout }}"
+      loop: "{{ rendered.results }}"
+      loop_control: {label: "{{ item.item }}"}
+      register: compared
+      changed_when: compared.rc == 1
+      failed_when: compared.rc > 1
+      check_mode: false
+
+    - name: Apply
+      ansible.builtin.command:
+        cmd: k3s kubectl apply --server-side --field-manager=ansible -f -
+        stdin: "{{ item.item.stdout }}"
+      loop: "{{ compared.results | selectattr('changed') }}"
+      loop_control: {label: "{{ item.item.item }}"}
+      changed_when: true

@@ -1,0 +1,9 @@
+.venv/
+.DS_Store
+PROGRESS.md
+RETOURS-SENTINELLE.md
+sentinelle-report.json
+# Server backup add-on: describes a private machine, holds nothing the platform needs.
+backup/
+ansible/local-vars.yml
+__pycache__/
