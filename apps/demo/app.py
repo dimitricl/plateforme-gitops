@@ -1,9 +1,11 @@
 """Tiny demo site: shows its version and the commit it was built from."""
 import html
 import os
+import signal
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 MESSAGE = "Ce site est déployé par un simple git push."
 COMMIT = os.environ.get("GIT_SHA", "dev")
 
@@ -57,4 +59,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    # As PID 1, Python ignores SIGTERM unless told otherwise: Kubernetes would wait 30 s, then kill it.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     ThreadingHTTPServer(("", 8080), Handler).serve_forever()
