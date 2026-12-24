@@ -3,8 +3,8 @@ import html
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0.0"
-MESSAGE = "Ce site est déployé par un simple git push."
+VERSION = "1.1.0"
+MESSAGE = "Texte modifié, poussé, mis en ligne sans toucher au serveur."
 COMMIT = os.environ.get("GIT_SHA", "dev")
 
 PAGE = f"""<!doctype html>
