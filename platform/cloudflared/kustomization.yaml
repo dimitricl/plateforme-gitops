@@ -1,5 +1,6 @@
 resources:
   - cloudflared.yaml
+  - sealed-credentials.yaml
 # The generated name changes with the content, so a new configuration restarts the pod.
 configMapGenerator:
   - name: cloudflared
