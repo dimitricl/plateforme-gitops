@@ -6,3 +6,7 @@ configMapGenerator:
   - name: cloudflared
     namespace: cloudflared
     files: [config.yaml]
+    options:
+      annotations:
+        # Prune is off: the previous configurations stay, and must not count as a difference.
+        argocd.argoproj.io/compare-options: IgnoreExtraneous
