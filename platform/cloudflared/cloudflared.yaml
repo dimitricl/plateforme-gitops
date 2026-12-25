@@ -15,6 +15,7 @@ spec:
   template:
     metadata:
       labels: {app: cloudflared}
+      annotations: {test: reload}
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
