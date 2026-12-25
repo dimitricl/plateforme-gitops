@@ -30,7 +30,7 @@ https://demo.claverie.tech.
 | | Mémoire | CPU |
 |---|---|---|
 | Plateforme et démo, au repos | 203 Mi | 11m |
-| Plafond imposé par les quotas | 2176 Mi | 370m réservés |
+| Plafond imposé par les quotas | 2176 Mi, puis 2368 avec `hello` | 370m réservés, puis 400m |
 | Reste garanti pour l'application existante | 8259 Mi, pour 7168 nécessaires | 2430m, pour 2000m nécessaires |
 
 ## Isolation vérifiée

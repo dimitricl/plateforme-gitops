@@ -26,3 +26,16 @@ spec:
     - {group: "", kind: ConfigMap}
     - {group: networking.k8s.io, kind: NetworkPolicy}
     - {group: bitnami.com, kind: SealedSecret}
+---
+# One project per external repository: it can only deploy into its own namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: hello, namespace: argocd}
+spec:
+  sourceRepos: [https://github.com/dimitricl/gitops-hello.git]
+  destinations: [{server: https://kubernetes.default.svc, namespace: hello}]
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: "", kind: Service}
+    - {group: "", kind: ConfigMap}
+    - {group: networking.k8s.io, kind: NetworkPolicy}

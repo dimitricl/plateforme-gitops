@@ -1,4 +1,4 @@
-# Declares the cluster with the only three namespaces Argo CD may see. It holds no credential.
+# Declares the cluster with the only namespaces Argo CD may see. It holds no credential.
 apiVersion: v1
 kind: Secret
 metadata:
@@ -8,7 +8,7 @@ metadata:
 stringData:
   name: in-cluster
   server: https://kubernetes.default.svc
-  namespaces: argocd,cloudflared,demo
+  namespaces: argocd,cloudflared,demo,hello
   clusterResources: "false"
   config: '{"tlsClientConfig":{"insecure":false}}'
 ---
@@ -42,6 +42,22 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata: {name: argocd-deployer, namespace: demo}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: argocd-deployer}
+subjects: [{kind: ServiceAccount, name: argocd-application-controller, namespace: argocd}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: argocd-deployer, namespace: hello}
+rules:
+  - {apiGroups: [apps], resources: [deployments], verbs: [get, list, watch, create, update, patch, delete]}
+  - {apiGroups: [""], resources: [services, configmaps], verbs: [get, list, watch, create, update, patch, delete]}
+  - {apiGroups: [networking.k8s.io], resources: [networkpolicies], verbs: [get, list, watch, create, update, patch, delete]}
+  - {apiGroups: [apps], resources: [replicasets], verbs: [get, list, watch]}
+  - {apiGroups: [""], resources: [pods], verbs: [get, list, watch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: argocd-deployer, namespace: hello}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: argocd-deployer}
 subjects: [{kind: ServiceAccount, name: argocd-application-controller, namespace: argocd}]
 ---
