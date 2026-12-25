@@ -16,6 +16,8 @@ Démo : https://demo.claverie.tech
 
 Revenir en arrière, c'est `git revert`.
 
+Mesuré : environ 2 minutes entre le `git push` et la mise en ligne, sans requête perdue ([preuves](docs/preuves.md)).
+
 ## Dépôt
 
 | Dossier | Contenu |
@@ -24,7 +26,7 @@ Revenir en arrière, c'est `git revert`.
 | `clusters/oracle/` | Projets et applications Argo CD (app of apps) |
 | `platform/` | Argo CD, Sealed Secrets, cloudflared |
 | `apps/demo/` | Code, tests, Dockerfile et manifestes de la démo |
-| `docs/` | [Architecture](docs/architecture.md), [exploitation](docs/exploitation.md), [budget](docs/budget.md) |
+| `docs/` | [Architecture](docs/architecture.md), [exploitation](docs/exploitation.md), [budget](docs/budget.md), [preuves](docs/preuves.md) |
 
 ## Sécurité
 
@@ -35,4 +37,6 @@ Revenir en arrière, c'est `git revert`.
 
 ## Limites
 
-Un seul serveur, donc pas de haute disponibilité.
+- Un seul serveur, donc pas de haute disponibilité.
+- Chaque commit sur `main` redéploie la démo, même s'il ne change que la documentation.
+- `production` n'est pas protégée : le propriétaire du dépôt peut encore y pousser à la main.
