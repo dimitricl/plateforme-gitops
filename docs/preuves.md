@@ -1,7 +1,8 @@
 # Preuves
 
 Mesures du 25 décembre 2026, sur la démo uniquement. Pendant chaque essai, une requête par seconde environ partait vers
-https://demo.claverie.tech.
+https://demo.claverie.tech. Le rechargement du tunnel a été mesuré le 26 décembre depuis le serveur, à 8 requêtes par
+seconde, car la connexion du poste perdait des requêtes, même vers un site témoin.
 
 | Essai | Résultat |
 |---|---|
@@ -9,6 +10,9 @@ https://demo.claverie.tech.
 | Revenir en arrière avec `git revert` | En ligne après **87 s**, 73 requêtes, 0 échec |
 | Pousser un faux mot de passe sur une branche | [Sentinelle CI échoue](https://github.com/dimitricl/plateforme-gitops/actions/runs/51689452749) ; tests, image et déploiement ne démarrent pas |
 | Pousser un test en échec et un manifeste modifié sur `main` | [La CI s'arrête aux tests](https://github.com/dimitricl/plateforme-gitops/actions/runs/51692354834) ; branche `production` et cluster inchangés |
+| Recharger le tunnel, 2 pods | **0 perdue sur 318** pendant le rechargement (1194 au total), 0,06 s au plus lent ; les deux anciens pods s'arrêtent avec le code 0 |
+| Ne changer que la documentation | [Contrôles faits, image et déploiement sautés](https://github.com/dimitricl/plateforme-gitops/actions/runs/51864772547) ; `production` inchangée |
+| Supprimer `production` ou la réécrire de force | Refusé par GitHub (essayé sur une branche jetable soumise à la même règle) ; la CI y pousse toujours |
 | Supprimer un pod | De nouveau 2 pods prêts après **3,5 s**, 231 requêtes, 0 échec |
 
 ## Délai de mise en ligne
@@ -29,7 +33,7 @@ https://demo.claverie.tech.
 
 | | Mémoire | CPU |
 |---|---|---|
-| Plateforme et démo, au repos | 203 Mi | 11m |
+| Plateforme et démo, au repos (2 tunnels) | 206 à 209 Mi | 17 à 29m |
 | Plafond imposé par les quotas | 2176 Mi | 370m réservés |
 | Reste garanti pour l'application existante | 8259 Mi, pour 7168 nécessaires | 2430m, pour 2000m nécessaires |
 
@@ -48,4 +52,6 @@ https://demo.claverie.tech.
 | Argo CD suivait `main` : un manifeste modifié était appliqué même si la CI échouait | Il suit la branche `production`, que seule la CI met à jour |
 | La démo ignorait SIGTERM : chaque pod mettait 30 s à s'arrêter | Arrêt propre sur SIGTERM |
 | La validation a échoué sur un téléchargement passager | Trois essais avant l'échec |
+| Avec un seul tunnel, 1 requête perdue sur 40 pendant un rechargement | Deux tunnels, remplacés un par un |
+| Un job qui cherchait la nouvelle version sur le site échouait [à tort](https://github.com/dimitricl/plateforme-gitops/actions/runs/51863387312) : Cloudflare impose un test de navigateur aux machines de GitHub (403) | Job retiré. Rien ne signale encore un déploiement bloqué |
 | Un premier essai de suppression de pod a eu lieu pendant un déploiement, donc sans valeur | Refait sur un état stable |
