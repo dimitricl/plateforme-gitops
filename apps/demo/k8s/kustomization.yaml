@@ -2,4 +2,4 @@ resources:
   - demo.yaml
 images:
   - name: ghcr.io/dimitricl/plateforme-gitops-demo
-    newTag: "e7935878c6ebaa91ef49e7660c099d5786e03006"
+    newTag: "b4a6d881594af5d28b97c80f4388bfcc8aeee7a2"
