@@ -3,7 +3,7 @@ kind: Application
 metadata: {name: demo, namespace: argocd}
 spec:
   project: apps
-  source: {repoURL: https://github.com/dimitricl/plateforme-gitops.git, targetRevision: main, path: apps/demo/k8s}
+  source: {repoURL: https://github.com/dimitricl/plateforme-gitops.git, targetRevision: production, path: apps/demo/k8s}
   destination: {server: https://kubernetes.default.svc, namespace: demo}
   syncPolicy:
     automated: {prune: false, selfHeal: true}

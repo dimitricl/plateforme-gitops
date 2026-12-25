@@ -11,8 +11,8 @@ Démo : https://demo.claverie.tech
    dépendances vulnérables. S'il échoue, rien n'est construit.
 2. **Tests** : tests unitaires, puis validation des manifestes avec kubeconform.
 3. **Image** : construite pour ARM64, publiée sur GHCR avec le SHA du commit comme tag.
-4. **Tag** : la CI écrit ce SHA dans [apps/demo/k8s/kustomization.yaml](apps/demo/k8s/kustomization.yaml).
-5. **Déploiement** : Argo CD, dans le cluster, lit Git et applique le changement. GitHub n'a aucun accès au serveur.
+4. **Publication** : la CI copie le commit testé, avec ce SHA, dans la branche `production`.
+5. **Déploiement** : Argo CD, dans le cluster, suit cette branche et applique le changement. GitHub n'a aucun accès au serveur.
 
 Revenir en arrière, c'est `git revert`.
 

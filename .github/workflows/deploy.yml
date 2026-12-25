@@ -1,6 +1,9 @@
-# Scan -> tests -> image -> new tag in Git. Argo CD, inside the cluster, pulls the rest: GitHub never reaches the server.
+# Scan -> tests -> image -> "production" branch. Argo CD, inside the cluster, follows that branch: what fails here is never
+# deployed, and GitHub never reaches the server.
 name: deploy
-on: push
+on:
+  push:
+    branches-ignore: [production]
 
 permissions:
   contents: read
@@ -64,7 +67,7 @@ jobs:
           tags: ${{ env.IMAGE }}:${{ github.sha }}
           push: ${{ github.ref == 'refs/heads/main' }}
 
-  # A push made with github.token starts no workflow: this commit cannot loop.
+  # Publishes the tested commit, plus its image tag. A push made with github.token starts no workflow: no loop.
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: image
@@ -74,11 +77,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {ref: main}
-      - name: Write the new tag
+        with: {fetch-depth: 0}
+      - name: Update the production branch
         run: |
-          sed -i "s/newTag: .*/newTag: \"$GITHUB_SHA\"/" apps/demo/k8s/kustomization.yaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Deploy demo $GITHUB_SHA" apps/demo/k8s/kustomization.yaml
-          git push
+          sed -i "s/newTag: .*/newTag: \"$GITHUB_SHA\"/" apps/demo/k8s/kustomization.yaml
+          git add apps/demo/k8s/kustomization.yaml
+          # Same files as the tested commit, on top of the previous deployment: the branch is the deployment log.
+          previous=$(git rev-parse -q --verify origin/production || echo "$GITHUB_SHA")
+          commit=$(git commit-tree "$(git write-tree)" -p "$previous" -m "Deploy $GITHUB_SHA")
+          git push origin "$commit:refs/heads/production"

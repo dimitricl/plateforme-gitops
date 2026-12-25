@@ -4,7 +4,7 @@
 flowchart LR
   dev[git push] --> gh[GitHub]
   subgraph ci [GitHub Actions]
-    scan[Sentinelle CI] --> tests[Tests + kubeconform] --> image[Image ARM64] --> tag[Nouveau tag dans Git]
+    scan[Sentinelle CI] --> tests[Tests + kubeconform] --> image[Image ARM64] --> tag[Branche production]
   end
   gh --> scan
   image --> ghcr[(GHCR)]
@@ -23,6 +23,7 @@ flowchart LR
 
 | Choix | Raison |
 |---|---|
+| Argo CD suit `production`, pas `main` | Seul un commit qui a passé toute la CI est déployé, manifestes compris |
 | Le cluster lit Git, GitHub n'atteint jamais le serveur | Aucun identifiant du serveur chez GitHub, aucun port ouvert |
 | Ansible pose le socle, Argo CD déploie les applications | Les définitions de ressources (CRD) et les droits demandent un administrateur ; un `git push` ne doit pas pouvoir les élargir |
 | Argo CD en mode « namespace » | Aucun ClusterRole : il ne voit que `argocd`, `cloudflared` et `demo` |

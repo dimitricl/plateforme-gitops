@@ -3,7 +3,7 @@ kind: Application
 metadata: {name: cloudflared, namespace: argocd}
 spec:
   project: apps
-  source: {repoURL: https://github.com/dimitricl/plateforme-gitops.git, targetRevision: main, path: platform/cloudflared}
+  source: {repoURL: https://github.com/dimitricl/plateforme-gitops.git, targetRevision: production, path: platform/cloudflared}
   destination: {server: https://kubernetes.default.svc, namespace: cloudflared}
   syncPolicy:
     automated: {prune: false, selfHeal: true}
