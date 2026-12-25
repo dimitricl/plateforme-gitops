@@ -39,4 +39,5 @@ Mesuré : 51 à 87 s entre le `git push` et la mise en ligne, sans requête perd
 
 - Un seul serveur, donc pas de haute disponibilité.
 - Chaque commit sur `main` redéploie la démo, même s'il ne change que la documentation.
-- `production` n'est pas protégée : le propriétaire du dépôt peut encore y pousser à la main.
+- `production` ne peut être ni supprimée ni réécrite, mais le propriétaire peut encore y pousser sans passer par la CI
+  ([détail](docs/exploitation.md#branche-production)).
