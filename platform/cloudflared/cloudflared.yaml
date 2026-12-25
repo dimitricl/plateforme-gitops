@@ -53,7 +53,7 @@ spec:
         - name: credentials
           secret: {secretName: tunnel-credentials, defaultMode: 0440}
 ---
-# Out: cluster DNS, the demo, and Cloudflare's tunnel port. Private ranges stay closed.
+# Out: cluster DNS, the sites, and Cloudflare's tunnel port. Private ranges stay closed.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -74,6 +74,12 @@ spec:
             matchLabels: {kubernetes.io/metadata.name: demo}
           podSelector:
             matchLabels: {app: demo}
+      ports: [{protocol: TCP, port: 8080}]
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: hello}
+          podSelector:
+            matchLabels: {app: hello}
       ports: [{protocol: TCP, port: 8080}]
     - to:
         - ipBlock:
