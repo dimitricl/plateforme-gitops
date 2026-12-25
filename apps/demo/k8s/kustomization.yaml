@@ -2,4 +2,4 @@ resources:
   - demo.yaml
 images:
   - name: ghcr.io/dimitricl/plateforme-gitops-demo
-    newTag: "0000000000000000000000000000000000000000" # the CI writes the commit SHA here, in the production branch
+    newTag: "ab832d1df792240e3b91c40388dfa19858ad8cb7"
