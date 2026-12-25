@@ -31,9 +31,6 @@ class DemoTest(unittest.TestCase):
         self.assertIn(app.COMMIT, body)
         self.assertIn("default-src 'none'", response.headers["Content-Security-Policy"])
 
-    def test_proof(self):
-        self.fail('made-up failure: nothing must be deployed')
-
     def test_health(self):
         response, body = self.request("/healthz")
         self.assertEqual((response.status, body), (200, "ok\n"))

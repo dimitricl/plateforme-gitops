@@ -33,7 +33,7 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           lifecycle:
-            preStop: {sleep: {seconds: 4}} # time for the Service to stop sending requests here
+            preStop: {sleep: {seconds: 3}} # time for the Service to stop sending requests here
           startupProbe:
             httpGet: {path: /healthz, port: http}
             periodSeconds: 1
