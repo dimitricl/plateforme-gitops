@@ -14,7 +14,7 @@ flowchart LR
     ss[Sealed Secrets] -->|identifiants du tunnel| cfd
     cfd --> demo
   end
-  argo -->|lit toutes les 60 s| gh
+  argo -->|lit toutes les 15 s| gh
   demo -.->|télécharge l'image| ghcr
   user[Visiteur] --> cf[Cloudflare] --> cfd
 ```

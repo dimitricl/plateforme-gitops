@@ -16,7 +16,7 @@ Démo : https://demo.claverie.tech
 
 Revenir en arrière, c'est `git revert`.
 
-Mesuré : environ 2 minutes entre le `git push` et la mise en ligne, sans requête perdue ([preuves](docs/preuves.md)).
+Mesuré : 51 à 87 s entre le `git push` et la mise en ligne, sans requête perdue ([preuves](docs/preuves.md)).
 
 ## Dépôt
 
