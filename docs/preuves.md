@@ -5,14 +5,25 @@ https://demo.claverie.tech.
 
 | Essai | Résultat |
 |---|---|
-| Modifier le texte et pousser | En ligne après **128 s**, 108 requêtes, 0 échec |
-| Revenir en arrière avec `git revert` | En ligne après **133 s**, 112 requêtes, 0 échec |
+| Modifier la version et pousser | En ligne après **58 s**, 46 requêtes, 0 échec |
+| Revenir en arrière avec `git revert` | En ligne après **87 s**, 73 requêtes, 0 échec |
 | Pousser un faux mot de passe sur une branche | [Sentinelle CI échoue](https://github.com/dimitricl/plateforme-gitops/actions/runs/51689452749) ; tests, image et déploiement ne démarrent pas |
 | Pousser un test en échec et un manifeste modifié sur `main` | [La CI s'arrête aux tests](https://github.com/dimitricl/plateforme-gitops/actions/runs/51692354834) ; branche `production` et cluster inchangés |
 | Supprimer un pod | De nouveau 2 pods prêts après **3,5 s**, 231 requêtes, 0 échec |
 
-Le délai comprend la CI (environ 70 s), la lecture de Git par Argo CD (toutes les 60 s environ) et le remplacement des
-pods. Autres mises en ligne de la soirée : 96, 148 et 183 s.
+## Délai de mise en ligne
+
+| | Avant | Après |
+|---|---|---|
+| Du `git push` à la mise en ligne | 96 à 188 s | 51, 58 et 87 s |
+| CI, jusqu'à la branche `production` | 53 à 67 s | 38 à 59 s |
+| Attente d'Argo CD | 61 à 118 s | 2 à 18 s |
+
+- Argo CD lit Git toutes les 15 s au lieu de 60. Son cache de révision a la même durée : un commit peut attendre deux
+  cycles.
+- La CI enchaîne Sentinelle et les tests dans un seul job, et construit l'image sans installer buildx. Un test en échec
+  [bloque toujours l'image et le déploiement](https://github.com/dimitricl/plateforme-gitops/actions/runs/51850828905).
+- Le reste dépend de GitHub : à 87 s, la préparation de la machine et l'envoi de l'image ont pris 25 s.
 
 ## Consommation réelle
 
