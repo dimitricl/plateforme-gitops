@@ -19,6 +19,8 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      build: ${{ steps.changes.outputs.build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -33,10 +35,22 @@ jobs:
           sudo tar -xzf kubeconform.tar.gz -C /usr/local/bin kubeconform
       - name: Validate the manifests
         run: scripts/validate.sh
+      # Compared with what is deployed, not with the previous push: a commit whose deployment failed is never forgotten.
+      - name: Look for changes outside the documentation
+        id: changes
+        run: |
+          build=true
+          git fetch -q --depth=1 origin production &&
+            deployed=$(git show FETCH_HEAD:apps/demo/k8s/kustomization.yaml | sed -n 's/.*newTag: "\([0-9a-f]\{40\}\)".*/\1/p') &&
+            git fetch -q --depth=1 origin "$deployed" &&
+            git diff --quiet "$deployed" HEAD -- . ':!docs' ':!README.md' ':!LICENSE' &&
+            build=false
+          echo "build=$build" | tee -a "$GITHUB_OUTPUT"
 
   # Branches build the image too, without publishing it.
   image:
     needs: checks
+    if: needs.checks.outputs.build == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     permissions:
