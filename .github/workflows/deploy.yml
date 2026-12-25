@@ -80,3 +80,24 @@ jobs:
           previous=$(git rev-parse -q --verify origin/production || echo "$GITHUB_SHA")
           commit=$(git commit-tree "$(git write-tree)" -p "$previous" -m "Deploy $GITHUB_SHA")
           git push origin "$commit:refs/heads/production"
+
+  # Argo CD deploys on its own: only the site can tell whether this commit is live.
+  verify:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Wait for this commit on the site
+        env:
+          SITE: https://demo.claverie.tech
+        run: |
+          end=$((SECONDS + 240))
+          while [ $SECONDS -lt $end ]; do
+            page=$(curl -s --max-time 10 -w '\nHTTP %{http_code}' "$SITE" || true)
+            case $page in *"$GITHUB_SHA"*) echo "$SITE serves $GITHUB_SHA after ${SECONDS} s"; exit 0 ;; esac
+            sleep 3
+          done
+          live=$(echo "$page" | grep -oE '[0-9a-f]{40}' | head -1 || true)
+          echo "::error::$SITE does not serve $GITHUB_SHA after 4 minutes. Last answer: ${page##*$'\n'}, commit ${live:-none}. The image is published: look at Argo CD (docs/exploitation.md)."
+          exit 1
