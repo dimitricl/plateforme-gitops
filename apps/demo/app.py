@@ -5,7 +5,7 @@ import signal
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 MESSAGE = "Ce site est déployé par un simple git push."
 COMMIT = os.environ.get("GIT_SHA", "dev")
 
