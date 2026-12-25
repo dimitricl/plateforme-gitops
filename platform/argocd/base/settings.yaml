@@ -2,8 +2,9 @@ apiVersion: v1
 kind: ConfigMap
 metadata: {name: argocd-cm}
 data:
-  timeout.reconciliation: 60s
-  timeout.reconciliation.jitter: 10s
+  # Also the lifetime of the cached branch revision: a new commit can take two cycles to be seen.
+  timeout.reconciliation: 15s
+  timeout.reconciliation.jitter: 0s
   # Watch only the kinds we deploy: less memory and fewer rights.
   resource.respectRBAC: normal
   resource.inclusions: |

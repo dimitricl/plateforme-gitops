@@ -1,4 +1,4 @@
-# Scan -> tests -> image -> "production" branch. Argo CD, inside the cluster, follows that branch: what fails here is never
+# Scan, then tests -> image -> "production" branch. Argo CD, inside the cluster, follows that branch: what fails here is never
 # deployed, and GitHub never reaches the server.
 name: deploy
 on:
@@ -15,7 +15,8 @@ env:
   IMAGE: ghcr.io/dimitricl/plateforme-gitops-demo
 
 jobs:
-  sentinelle:
+  # Sentinelle comes first: when it fails, the next steps and jobs do not run.
+  checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -23,14 +24,6 @@ jobs:
         with: {persist-credentials: false}
       - uses: dimitricl/sentinelle-ci@v1
         with: {fail-on: high}
-
-  tests:
-    needs: sentinelle
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
       - name: Unit tests
         run: cd apps/demo && python3 -m unittest -v
       - name: Install kubeconform
@@ -43,7 +36,7 @@ jobs:
 
   # Branches build the image too, without publishing it.
   image:
-    needs: tests
+    needs: checks
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     permissions:
@@ -52,7 +45,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.ref == 'refs/heads/main'
         with:
