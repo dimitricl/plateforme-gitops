@@ -15,9 +15,9 @@ https://demo.claverie.tech.
 
 | | Avant | Après |
 |---|---|---|
-| Du `git push` à la mise en ligne | 96 à 188 s | 51, 58 et 87 s |
+| Du `git push` à la mise en ligne | 96 à 188 s | 51, 58, 83 et 87 s |
 | CI, jusqu'à la branche `production` | 53 à 67 s | 38 à 59 s |
-| Attente d'Argo CD | 61 à 118 s | 2 à 18 s |
+| Attente d'Argo CD | 61 à 118 s | 2 à 28 s |
 
 - Argo CD lit Git toutes les 15 s au lieu de 60. Son cache de révision a la même durée : un commit peut attendre deux
   cycles.
