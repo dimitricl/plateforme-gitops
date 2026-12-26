@@ -1,7 +1,7 @@
 k3s_namespaces_k3s_version: v1.37.3+k3s1
 k3s_namespaces_part_of: plateforme-gitops
 
-# Hard ceilings. Together: 2560Mi of memory limits, 430m of CPU requests, no storage.
+# Hard ceilings. Together: 2368Mi of memory limits, 400m of CPU requests, no storage.
 # See docs/budget.md before raising one: another project shares the same cap.
 k3s_namespaces_list:
   - name: argocd
@@ -17,8 +17,5 @@ k3s_namespaces_list:
     pod_security: restricted
     quota: {pods: "3", requests.cpu: 30m, requests.memory: 96Mi, limits.cpu: 600m, limits.memory: 192Mi}
   - name: etat
-    pod_security: restricted
-    quota: {pods: "3", requests.cpu: 30m, requests.memory: 96Mi, limits.cpu: 600m, limits.memory: 192Mi}
-  - name: test
     pod_security: restricted
     quota: {pods: "3", requests.cpu: 30m, requests.memory: 96Mi, limits.cpu: 600m, limits.memory: 192Mi}
