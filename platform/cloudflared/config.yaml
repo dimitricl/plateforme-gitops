@@ -6,4 +6,6 @@ ingress:
     service: http://demo.demo.svc.cluster.local:80
   - hostname: etat.claverie.tech
     service: http://site.etat.svc.cluster.local:80
+  - hostname: test.claverie.tech
+    service: http://site.test.svc.cluster.local:80
   - service: http_status:404
