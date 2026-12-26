@@ -4,4 +4,6 @@ metrics: 0.0.0.0:2000
 ingress:
   - hostname: demo.claverie.tech
     service: http://demo.demo.svc.cluster.local:80
+  - hostname: etat.claverie.tech
+    service: http://site.etat.svc.cluster.local:80
   - service: http_status:404
