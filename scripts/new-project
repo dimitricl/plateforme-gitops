@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Declares a project made from gitops-modele: scripts/new-project NAME HOSTNAME OWNER/REPOSITORY
+
+Edits the files, shows what is left to do, and touches neither the server nor Git.
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MAX_MEMORY, MAX_CPU = 2942, 720  # Mi of limits, m of requests: see docs/budget.md
+QUOTA = '{pods: "3", requests.cpu: 30m, requests.memory: 96Mi, limits.cpu: 600m, limits.memory: 192Mi}'
+RESERVED = {"default", "argocd", "cloudflared", "sealed-secrets", "monitoring"} | {
+    "null", "true", "false", "yes", "no", "on", "off"}  # YAML would not read these as text
+
+NAMESPACES = "ansible/roles/k3s_namespaces/defaults/main.yml"
+ACCESS = "platform/argocd/access.yaml"
+PROJECTS = "clusters/oracle/bootstrap/projects.yaml"
+TUNNEL = "platform/cloudflared/config.yaml"
+TUNNEL_NETWORK = "platform/cloudflared/cloudflared.yaml"
+BUDGET = "docs/budget.md"
+
+ROLE = """apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: argocd-deployer, namespace: NAME}
+rules:
+  - {apiGroups: [apps], resources: [deployments], verbs: [get, list, watch, create, update, patch, delete]}
+  - {apiGroups: [""], resources: [services, configmaps], verbs: [get, list, watch, create, update, patch, delete]}
+  - {apiGroups: [networking.k8s.io], resources: [networkpolicies], verbs: [get, list, watch, create, update, patch, delete]}
+  - {apiGroups: [apps], resources: [replicasets], verbs: [get, list, watch]}
+  - {apiGroups: [""], resources: [pods], verbs: [get, list, watch]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: argocd-deployer, namespace: NAME}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: argocd-deployer}
+subjects: [{kind: ServiceAccount, name: argocd-application-controller, namespace: argocd}]
+---
+"""
+PROJECT = """---
+# An external repository can only deploy into its own namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: NAME, namespace: argocd}
+spec:
+  sourceRepos: [https://github.com/REPOSITORY.git]
+  destinations: [{server: https://kubernetes.default.svc, namespace: NAME}]
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: "", kind: Service}
+    - {group: "", kind: ConfigMap}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+"""
+APPLICATION = """apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: NAME, namespace: argocd}
+spec:
+  project: NAME
+  source: {repoURL: https://github.com/REPOSITORY.git, targetRevision: production, path: k8s}
+  destination: {server: https://kubernetes.default.svc, namespace: NAME}
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
+"""
+EGRESS = """    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: NAME}
+          podSelector:
+            matchLabels: {app: site}
+      ports: [{protocol: TCP, port: 8080}]
+"""
+
+
+class Refused(Exception):
+    pass
+
+
+def replace(text, old, new):
+    if text.count(old) != 1:
+        raise Refused(f"expected exactly once, found {text.count(old)} times: {old.strip()[:70]!r}")
+    return text.replace(old, new)
+
+
+def totals(text):
+    """Memory limits (Mi) and CPU requests (m) of all the quotas."""
+    quotas = re.findall(r"^ +quota: .*$", text, re.M)
+    memory = [re.search(r"limits\.memory: (\d+)Mi", quota) for quota in quotas]
+    cpu = [re.search(r"requests\.cpu: (\d+)m", quota) for quota in quotas]
+    if not quotas or not all(memory + cpu):
+        raise Refused(f"cannot read the quotas in {NAMESPACES}")
+    return sum(int(m[1]) for m in memory), sum(int(c[1]) for c in cpu)
+
+
+def plan(root, name, hostname, repository):
+    """Returns {path: new content}, or raises Refused. Writes nothing."""
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,38}[a-z0-9]", name) or name in RESERVED or name.startswith("kube-"):
+        raise Refused(f"invalid or reserved name: {name}")
+    if not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+", repository):
+        raise Refused(f"expected OWNER/REPOSITORY: {repository}")
+    files = {path: (root / path).read_text() for path in (NAMESPACES, ACCESS, PROJECTS, TUNNEL, TUNNEL_NETWORK, BUDGET)}
+    application = f"clusters/oracle/apps/{name}.yaml"
+
+    hostnames = re.findall(r"- hostname: (\S+)", files[TUNNEL])
+    domain = hostnames[0].partition(".")[2]
+    if not re.fullmatch(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?\." + re.escape(domain), hostname):
+        raise Refused(f"the certificate only covers one level under {domain}: {hostname}")
+    if hostname in hostnames:
+        raise Refused(f"address already used: {hostname}")
+    if f"  - name: {name}\n" in files[NAMESPACES] or (root / application).exists():
+        raise Refused(f"project already declared: {name}")
+
+    memory, cpu = totals(files[NAMESPACES])
+    changed = files[NAMESPACES].rstrip("\n") + f"\n  - name: {name}\n    pod_security: restricted\n    quota: {QUOTA}\n"
+    new_memory, new_cpu = totals(changed)
+    if new_memory > MAX_MEMORY or new_cpu > MAX_CPU:
+        raise Refused(f"no room left: {new_memory} Mi of {MAX_MEMORY}, {new_cpu}m of {MAX_CPU} (docs/budget.md)")
+
+    def fill(template):
+        return template.replace("NAME", name).replace("REPOSITORY", repository)
+
+    files[NAMESPACES] = replace(changed, f"{memory}Mi of memory limits, {cpu}m", f"{new_memory}Mi of memory limits, {new_cpu}m")
+    files[BUDGET] = replace(files[BUDGET], f"| **{memory}** | **{cpu}** |", f"| **{new_memory}** | **{new_cpu}** |")
+    seen = re.search(r"^  namespaces: .*$", files[ACCESS], re.M)[0]
+    files[ACCESS] = replace(files[ACCESS], seen, f"{seen},{name}")
+    anchor = "# Inside the namespace, DNS, the Kubernetes API"
+    files[ACCESS] = replace(files[ACCESS], anchor, fill(ROLE) + anchor)
+    files[PROJECTS] = files[PROJECTS].rstrip("\n") + "\n" + fill(PROJECT)
+    files[application] = fill(APPLICATION)
+    anchor = "  - service: http_status:404"
+    files[TUNNEL] = replace(
+        files[TUNNEL], anchor, f"  - hostname: {hostname}\n    service: http://site.{name}.svc.cluster.local:80\n{anchor}")
+    anchor = "    - to:\n        - ipBlock:\n            cidr: 0.0.0.0/0\n"
+    files[TUNNEL_NETWORK] = replace(files[TUNNEL_NETWORK], anchor, fill(EGRESS) + anchor)
+    return files
+
+
+def check_repository(repository):
+    """Argo CD reads without credentials: the repository must be public and already have its production branch."""
+    # An empty credential.helper: a private repository must not look public thanks to this machine's credentials.
+    command = ["git", "-c", "credential.helper=", "ls-remote", "--exit-code", f"https://github.com/{repository}.git", "refs/heads/production"]
+    environment = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_GLOBAL": "/dev/null"}
+    if subprocess.run(command, env=environment, capture_output=True, timeout=30).returncode:
+        raise Refused(f"{repository} is not public, or its CI has not created the production branch yet")
+
+
+def main(arguments, root=ROOT, check=check_repository):
+    if len(arguments) != 3:
+        raise SystemExit(__doc__)
+    name, hostname, repository = arguments
+    try:
+        files = plan(root, name, hostname, repository)
+        check(repository)
+    except Refused as reason:
+        raise SystemExit(f"Refused, nothing was changed: {reason}")
+    for path, content in files.items():
+        (root / path).write_text(content)
+    tunnel = re.search(r"^tunnel: (\S+)", files[TUNNEL], re.M)[1]
+    print(f"""{name} is declared in {len(files)} files. Nothing is applied yet.
+
+1. Read the changes:      git add -N . && git diff
+2. Validate:              scripts/validate.sh
+3. Preview, then create:  cd ansible
+                          ansible-playbook site.yml --check --diff
+                          ansible-playbook site.yml
+                          ansible-playbook platform.yml -e components=platform/argocd,clusters/oracle/bootstrap
+4. Publish:               git add -A && git commit -m "Add the {name} project" && git push
+5. Create the address:    cloudflared tunnel login
+                          cloudflared tunnel route dns {tunnel} {hostname}
+                          rm ~/.cloudflared/cert.pem
+
+Do not open https://{hostname} before step 5: "does not exist" would stay in the DNS caches for up to 30 minutes.""")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

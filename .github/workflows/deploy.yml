@@ -27,7 +27,9 @@ jobs:
       - uses: dimitricl/sentinelle-ci@v1
         with: {fail-on: high}
       - name: Unit tests
-        run: cd apps/demo && python3 -m unittest -v
+        run: |
+          python3 -m unittest discover -v -s scripts
+          python3 -m unittest discover -v -s apps/demo
       - name: Install kubeconform
         run: |
           curl -fsSLo kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz

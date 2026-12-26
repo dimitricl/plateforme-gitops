@@ -18,6 +18,11 @@ Revenir en arrière, c'est `git revert`.
 
 Mesuré : 51 à 87 s entre le `git push` et la mise en ligne, sans requête perdue ([preuves](docs/preuves.md)).
 
+## Ajouter un site
+
+Un dépôt créé depuis [gitops-modele](https://github.com/dimitricl/gitops-modele), puis `scripts/new-project`
+([étapes](docs/exploitation.md#ajouter-un-projet)). Pour un autre serveur : [adapter](docs/adapter.md).
+
 ## Dépôt
 
 | Dossier | Contenu |
@@ -26,6 +31,7 @@ Mesuré : 51 à 87 s entre le `git push` et la mise en ligne, sans requête perd
 | `clusters/oracle/` | Projets et applications Argo CD (app of apps) |
 | `platform/` | Argo CD, Sealed Secrets, cloudflared |
 | `apps/demo/` | Code, tests, Dockerfile et manifestes de la démo |
+| `scripts/` | Validation des manifestes, ajout d'un projet en une commande |
 | `docs/` | [Architecture](docs/architecture.md), [exploitation](docs/exploitation.md), [budget](docs/budget.md), [preuves](docs/preuves.md) |
 
 ## Sécurité
