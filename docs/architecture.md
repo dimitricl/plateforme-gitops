@@ -9,7 +9,7 @@ flowchart LR
   gh --> scan
   image --> ghcr[(GHCR)]
   subgraph k3s [k3s, serveur ARM64]
-    argo[Argo CD] --> demo[Démo x2]
+    argo[Argo CD] --> demo[Démo et état, x2 chacun]
     argo --> cfd[cloudflared]
     ss[Sealed Secrets] -->|identifiants du tunnel| cfd
     cfd --> demo

@@ -168,7 +168,7 @@ def main(arguments, root=ROOT, check=check_repository):
                           cloudflared tunnel route dns {tunnel} {hostname}
                           rm ~/.cloudflared/cert.pem
 
-Do not open https://{hostname} before step 5: "does not exist" would stay in the DNS caches for up to 30 minutes.""")
+Do not open https://{hostname} until two minutes after step 5: "does not exist" would stay in the DNS caches for up to 30 minutes.""")
 
 
 if __name__ == "__main__":
