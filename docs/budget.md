@@ -13,7 +13,7 @@ réservé aux sites en production, qui tournent hors de k3s.
 | Pods système (mémoire mesurée, CPU réservé) | -224 | -200 |
 | **Reste** | **3269** | **800** |
 | Utilisable avec 10 % de marge | 2942 | 720 |
-| **Plafond de la plateforme (quotas)** | **2368** | **400** |
+| **Plafond de la plateforme (quotas)** | **2560** | **430** |
 
 La mémoire est comptée en limits : l'application existante doit pouvoir utiliser tout son maximum.
 
