@@ -6,6 +6,7 @@ metadata:
 spec:
   replicas: 2
   revisionHistoryLimit: 3
+  progressDeadlineSeconds: 180 # then Argo CD reports the application as degraded
   # The quota allows two pods: replace them one at a time, the other one keeps the tunnel up.
   minReadySeconds: 10
   strategy:
