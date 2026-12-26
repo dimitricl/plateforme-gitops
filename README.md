@@ -3,7 +3,7 @@
 Un `git push` contrôle, construit et déploie un site sur k3s avec Argo CD, sur un serveur ARM64 qui héberge déjà
 d'autres sites en production.
 
-Démo : https://demo.claverie.tech
+Démo : https://demo.claverie.tech · État : https://etat.claverie.tech ([dépôt](https://github.com/dimitricl/gitops-etat), ajouté avec la commande ci-dessous)
 
 ## En 2 minutes
 

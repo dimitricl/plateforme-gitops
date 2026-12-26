@@ -30,20 +30,28 @@ seconde (2 pour l'alerte), car la connexion du poste perdait des requêtes, mêm
   [bloque toujours l'image et le déploiement](https://github.com/dimitricl/plateforme-gitops/actions/runs/51850828905).
 - Le reste dépend de GitHub : à 87 s, la préparation de la machine et l'envoi de l'image ont pris 25 s.
 
+## Ajout d'un projet
+
+La [page d'état](https://etat.claverie.tech) est le premier projet ajouté avec `scripts/new-project`, depuis le modèle :
+
+- en ligne dans le cluster 88 s après le lancement de la CI, sans correction à la main des 7 fichiers ;
+- démo : 1911 requêtes, aucune perdue, pendant l'ajout et le rechargement du tunnel ;
+- la première CI a échoué sur un téléchargement de schémas chez GitHub : rien n'a été déployé, la relance a suffi.
+
 ## Consommation réelle
 
 | | Mémoire | CPU |
 |---|---|---|
 | Plateforme et démo, au repos (2 tunnels, alertes) | 241 Mi | 37m |
-| Plafond imposé par les quotas | 2176 Mi | 370m réservés |
-| Reste garanti pour l'application existante | 8259 Mi, pour 7168 nécessaires | 2430m, pour 2000m nécessaires |
+| Plafond imposé par les quotas | 2368 Mi | 400m réservés |
+| Reste garanti pour l'application existante | 8067 Mi, pour 7168 nécessaires | 2400m, pour 2000m nécessaires |
 
 ## Isolation vérifiée
 
 - Depuis la démo : Internet, DNS, API Kubernetes, Argo CD, SSH du serveur et réseaux de l'application existante sont tous
   bloqués.
 - Depuis Argo CD : GitHub et l'API Kubernetes seulement.
-- Le tunnel ne connaît que `demo.claverie.tech` et répond 404 au reste. Aucun Service n'est exposé hors du cluster.
+- Le tunnel ne connaît que `demo.claverie.tech` et `etat.claverie.tech`, et répond 404 au reste. Aucun Service n'est exposé hors du cluster.
 - Les sites déjà en production ont répondu de la même façon après chaque étape.
 
 ## Problèmes trouvés en route
