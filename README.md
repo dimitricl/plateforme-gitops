@@ -10,7 +10,7 @@ Démo : https://demo.claverie.tech
 1. **Contrôle** : [Sentinelle CI](https://github.com/dimitricl/sentinelle-ci) cherche secrets, erreurs de Dockerfile et
    dépendances vulnérables. S'il échoue, rien n'est construit.
 2. **Tests** : tests unitaires, puis validation des manifestes avec kubeconform.
-3. **Image** : construite pour ARM64, publiée sur GHCR avec le SHA du commit comme tag.
+3. **Image** (sauf si seule la documentation change) : construite pour ARM64, publiée sur GHCR avec le SHA du commit comme tag.
 4. **Publication** : la CI copie le commit testé, avec ce SHA, dans la branche `production`.
 5. **Déploiement** : Argo CD, dans le cluster, suit cette branche et applique le changement. GitHub n'a aucun accès au serveur.
 
@@ -38,5 +38,7 @@ Mesuré : 51 à 87 s entre le `git push` et la mise en ligne, sans requête perd
 ## Limites
 
 - Un seul serveur, donc pas de haute disponibilité.
-- Chaque commit sur `main` redéploie la démo, même s'il ne change que la documentation.
-- `production` n'est pas protégée : le propriétaire du dépôt peut encore y pousser à la main.
+- La CI ne vérifie pas que le site affiche la nouvelle version : Cloudflare bloque les machines de GitHub
+  ([preuves](docs/preuves.md)).
+- `production` ne peut être ni supprimée ni réécrite, mais le propriétaire peut encore y pousser sans passer par la CI
+  ([détail](docs/exploitation.md#branche-production)).

@@ -22,6 +22,27 @@
       changed_when: false
       check_mode: false
 
+    # The token goes from Uptime Kuma to the cluster without leaving the server.
+    - name: Reuse the Telegram channel of Uptime Kuma for the Argo CD alerts
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          set -o pipefail
+          python3 - '{{ kuma_database }}' <<'EOF' | k3s kubectl apply --server-side --field-manager=uptime-kuma -f -
+          import json, sqlite3, sys
+          db = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+          channels = [json.loads(row[0]) for row in db.execute("select config from notification where active = 1")]
+          channel, = [c for c in channels if c["type"] == "telegram"]  # exactly one, or the task fails
+          print(json.dumps({
+              "apiVersion": "v1", "kind": "Secret",
+              "metadata": {"name": "argocd-notifications-secret", "namespace": "argocd"},
+              "stringData": {"telegram-token": channel["telegramBotToken"], "telegram-chat-id": str(channel["telegramChatID"])},
+          }))
+          EOF
+      when: kuma_database is defined
+      no_log: true
+      changed_when: true
+
     # Exit code 1 means "differences".
     - name: Compare with the cluster
       ansible.builtin.command:

@@ -1,0 +1,62 @@
+# One alert when an application has a problem, one message when it is back to normal.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: argocd-notifications-cm}
+data:
+  # The built-in Telegram service only knows groups and channels, hence the webhook. The values come from argocd-notifications-secret.
+  service.webhook.telegram: |
+    url: https://api.telegram.org/bot$telegram-token/sendMessage?chat_id=$telegram-chat-id
+    headers: [{name: Content-Type, value: application/json}]
+  subscriptions: |
+    - recipients: [telegram]
+      triggers: [on-problem, on-recovered]
+  # Argo CD remembers what it sent in the "notified" annotation. Once sent, the problem lasts until everything is normal again:
+  # no second alert while it goes from "failed" to "degraded" or "progressing".
+  trigger.on-problem: |
+    - send: [problem]
+      when: >-
+        app.status?.health?.status == 'Degraded'
+        or app.status?.operationState?.phase in ['Failed', 'Error']
+        or (app.status?.sync?.status == 'Unknown'
+          and any(app.status?.conditions ?? [], .type endsWith 'Error' and now() - date(.lastTransitionTime) > duration('5m')))
+        or (app.status?.health?.status == 'Unknown'
+          and app.status?.health?.lastTransitionTime != nil
+          and now() - date(app.status.health.lastTransitionTime) > duration('5m'))
+        or ((app.metadata?.annotations?.['notified.notifications.argoproj.io'] ?? '') contains 'on-problem:'
+          and not (app.status?.health?.status == 'Healthy' and app.status?.sync?.status == 'Synced'
+            and app.status?.operationState?.phase == 'Succeeded'))
+  trigger.on-recovered: |
+    - send: [recovered]
+      when: >-
+        (app.metadata?.annotations?.['notified.notifications.argoproj.io'] ?? '') contains 'on-problem:'
+        and app.status?.health?.status == 'Healthy' and app.status?.sync?.status == 'Synced'
+        and app.status?.operationState?.phase == 'Succeeded'
+  template.problem: |
+    webhook:
+      telegram:
+        method: POST
+        body: |
+          {{- $s := .app.status }}
+          {{- $text := printf "🔴 Argo CD : problème sur %s\nSanté : %s\nSynchronisation : %s, dernière opération : %s\nCommit de production : %.7s" .app.metadata.name $s.health.status $s.sync.status (dig "operationState" "phase" "aucune" $s) (dig "sync" "revision" "inconnu" $s) }}
+          {{- range (dig "conditions" list $s) }}{{ $text = printf "%s\n%.300s" $text .message }}{{ end }}
+          {{- if ne (dig "operationState" "phase" "" $s) "Succeeded" }}{{ $text = printf "%s\n%.300s" $text (dig "operationState" "message" "" $s) }}{{ end }}
+          {"text": {{ toJson $text }}}
+  template.recovered: |
+    webhook:
+      telegram:
+        method: POST
+        body: |
+          {{- $text := printf "🟢 Argo CD : retour à la normale sur %s\nCommit de production : %.7s" .app.metadata.name (dig "sync" "revision" "inconnu" .app.status) }}
+          {"text": {{ toJson $text }}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: argocd-notifications-controller}
+spec:
+  template:
+    spec:
+      containers:
+        - name: argocd-notifications-controller
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 100m, memory: 128Mi}

@@ -29,6 +29,8 @@ flowchart LR
 | Argo CD en mode « namespace » | Aucun ClusterRole : il ne voit que `argocd`, `cloudflared` et les espaces des sites |
 | Droits de Sealed Secrets réécrits | Ceux d'origine permettent de lire tous les Secrets du cluster |
 | Pas de Traefik | Le tunnel va directement vers le Service de chaque site |
+| Deux tunnels, remplacés un par un | L'autre garde le site en ligne ; le quota de 2 pods interdit d'en lancer un troisième |
+| Documentation seule : ni image, ni déploiement | La comparaison se fait avec la version déployée : un commit dont le déploiement a échoué n'est pas oublié |
 | `prune` désactivé | Une suppression dans Git ne supprime rien dans le cluster tant que ce n'est pas voulu |
 
 ## Isolation
