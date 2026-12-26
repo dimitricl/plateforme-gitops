@@ -1,9 +1,0 @@
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata: {name: test, namespace: argocd}
-spec:
-  project: test
-  source: {repoURL: https://github.com/dimitricl/gitops-test.git, targetRevision: production, path: k8s}
-  destination: {server: https://kubernetes.default.svc, namespace: test}
-  syncPolicy:
-    automated: {prune: false, selfHeal: true}
