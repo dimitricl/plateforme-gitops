@@ -26,3 +26,16 @@ spec:
     - {group: "", kind: ConfigMap}
     - {group: networking.k8s.io, kind: NetworkPolicy}
     - {group: bitnami.com, kind: SealedSecret}
+---
+# An external repository can only deploy into its own namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: etat, namespace: argocd}
+spec:
+  sourceRepos: [https://github.com/dimitricl/gitops-etat.git]
+  destinations: [{server: https://kubernetes.default.svc, namespace: etat}]
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: "", kind: Service}
+    - {group: "", kind: ConfigMap}
+    - {group: networking.k8s.io, kind: NetworkPolicy}

@@ -1,0 +1,9 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: etat, namespace: argocd}
+spec:
+  project: etat
+  source: {repoURL: https://github.com/dimitricl/gitops-etat.git, targetRevision: production, path: k8s}
+  destination: {server: https://kubernetes.default.svc, namespace: etat}
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
