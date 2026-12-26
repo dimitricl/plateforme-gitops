@@ -31,6 +31,7 @@ flowchart LR
 | Pas de Traefik | Le tunnel va directement vers le Service de chaque site |
 | Deux tunnels, remplacés un par un | L'autre garde le site en ligne ; le quota de 2 pods interdit d'en lancer un troisième |
 | Documentation seule : ni image, ni déploiement | La comparaison se fait avec la version déployée : un commit dont le déploiement a échoué n'est pas oublié |
+| Alertes envoyées par Argo CD, pas par la CI | Cloudflare bloque les machines de GitHub ; Argo CD voit l'état réel des pods |
 | `prune` désactivé | Une suppression dans Git ne supprime rien dans le cluster tant que ce n'est pas voulu |
 
 ## Isolation

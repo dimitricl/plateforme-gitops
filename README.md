@@ -39,6 +39,6 @@ Mesuré : 51 à 87 s entre le `git push` et la mise en ligne, sans requête perd
 
 - Un seul serveur, donc pas de haute disponibilité.
 - La CI ne vérifie pas que le site affiche la nouvelle version : Cloudflare bloque les machines de GitHub
-  ([preuves](docs/preuves.md)).
+  ([preuves](docs/preuves.md)). C'est Argo CD qui alerte si un déploiement bloque ([alertes](docs/exploitation.md#alertes)).
 - `production` ne peut être ni supprimée ni réécrite, mais le propriétaire peut encore y pousser sans passer par la CI
   ([détail](docs/exploitation.md#branche-production)).
