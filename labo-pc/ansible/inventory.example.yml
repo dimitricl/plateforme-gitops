@@ -1,0 +1,20 @@
+# Copy to inventory.yml (ignored by Git). No secret here: the k3s token is read on the server when the playbook runs.
+# The playbook runs from labo-k3s-1, which also is the k3s server.
+labo:
+  children:
+    labo_serveur:
+      hosts:
+        labo-k3s-1:
+          ansible_connection: local
+          lab_ip: 10.99.0.11
+    labo_agents:
+      hosts:
+        labo-k3s-2:
+          lab_ip: 10.99.0.12
+        labo-k3s-3:
+          lab_ip: 10.99.0.13
+      vars:
+        ansible_host: "{{ lab_ip }}"
+        ansible_user: labo
+        ansible_ssh_private_key_file: ~/.ssh/mini-cloud-labo
+        ansible_ssh_common_args: -o StrictHostKeyChecking=accept-new

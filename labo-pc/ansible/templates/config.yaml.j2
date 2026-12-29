@@ -1,0 +1,12 @@
+# Written by Ansible (labo-pc/ansible/k3s.yml).
+node-ip: {{ lab_ip }}
+# The other card gets a new address at each start of the PC: the cluster must not use it.
+flannel-iface: {{ k3s_card.stdout.split()[1] }}
+{% if k3s_is_server %}
+write-kubeconfig-mode: "0600"
+# Same choice as the production cluster, so that the demo behaves the same on both.
+disable: [traefik, servicelb]
+{% else %}
+server: https://{{ hostvars[groups['labo_serveur'][0]].lab_ip }}:6443
+token: {{ k3s_token.content | b64decode | trim }}
+{% endif %}

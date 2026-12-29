@@ -1,0 +1,6 @@
+# Real inventory, keys and cluster access stay out of Git: the repository is public.
+ansible/inventory.yml
+*.kubeconfig
+mini-cloud-labo*
+*.iso
+*.vhdx

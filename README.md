@@ -31,6 +31,7 @@ Un dépôt créé depuis [gitops-modele](https://github.com/dimitricl/gitops-mod
 | `clusters/oracle/` | Projets et applications Argo CD (app of apps) |
 | `platform/` | Argo CD, Sealed Secrets, cloudflared |
 | `apps/demo/` | Code, tests, Dockerfile et manifestes de la démo |
+| `labo-pc/` | Cluster k3s de labo : trois VM Hyper-V sur un PC Windows ([étapes](labo-pc/README.md)) |
 | `scripts/` | Validation des manifestes, ajout d'un projet en une commande |
 | `docs/` | [Architecture](docs/architecture.md), [exploitation](docs/exploitation.md), [budget](docs/budget.md), [preuves](docs/preuves.md) |
 

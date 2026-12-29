@@ -1,0 +1,22 @@
+# Removes k3s and everything that ran on it from the three lab VMs. The VMs stay.
+- name: Remove k3s from the lab
+  hosts: labo_agents:labo_serveur
+  become: true
+  tasks:
+    - name: Refuse any machine that is not one of the lab VMs
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.architecture == 'x86_64'
+          - ansible_facts.hostname == inventory_hostname
+          - lab_ip in ansible_facts.all_ipv4_addresses
+        fail_msg: This is not the expected lab VM. Nothing was changed.
+
+    - name: Run the uninstaller that k3s left
+      ansible.builtin.command:
+        cmd: /usr/local/bin/{{ 'k3s-uninstall.sh' if inventory_hostname in groups['labo_serveur'] else 'k3s-agent-uninstall.sh' }}
+        removes: /usr/local/bin/{{ 'k3s-uninstall.sh' if inventory_hostname in groups['labo_serveur'] else 'k3s-agent-uninstall.sh' }}
+
+    - name: Remove the configuration, which holds the join token
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: absent
