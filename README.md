@@ -3,16 +3,18 @@
 Un `git push` contrôle, construit et déploie un site sur k3s avec Argo CD, sur un serveur ARM64 qui héberge déjà
 d'autres sites en production.
 
-Démo : https://demo.claverie.tech · État : https://etat.claverie.tech ([dépôt](https://github.com/dimitricl/gitops-etat), ajouté avec la commande ci-dessous)
+Démo : https://demo.claverie.tech
 
 ## En 2 minutes
 
 1. **Contrôle** : [Sentinelle CI](https://github.com/dimitricl/sentinelle-ci) cherche secrets, erreurs de Dockerfile et
    dépendances vulnérables. S'il échoue, rien n'est construit.
 2. **Tests** : tests unitaires, puis validation des manifestes avec kubeconform.
-3. **Image** (sauf si seule la documentation change) : construite pour ARM64, publiée sur GHCR avec le SHA du commit comme tag.
+3. **Image** (sauf si seule la documentation change) : construite pour ARM64 (serveur) et x86 (labo), publiée sur GHCR avec le SHA du commit comme tag.
 4. **Publication** : la CI copie le commit testé, avec ce SHA, dans la branche `production`.
 5. **Déploiement** : Argo CD, dans le cluster, suit cette branche et applique le changement. GitHub n'a aucun accès au serveur.
+
+La démo part aussi sur un second cluster, un [labo de trois VM](labo-pc/README.md) vu dans Rancher. Il n'est pas public.
 
 Revenir en arrière, c'est `git revert`.
 
@@ -44,7 +46,7 @@ Un dépôt créé depuis [gitops-modele](https://github.com/dimitricl/gitops-mod
 
 ## Limites
 
-- Un seul serveur, donc pas de haute disponibilité.
+- Un seul serveur public, donc pas de haute disponibilité : le labo a sa copie de la démo, mais ne prend pas le relais.
 - La CI ne vérifie pas que le site affiche la nouvelle version : Cloudflare bloque les machines de GitHub
   ([preuves](docs/preuves.md)). C'est Argo CD qui alerte si un déploiement bloque ([alertes](docs/exploitation.md#alertes)).
 - `production` ne peut être ni supprimée ni réécrite, mais le propriétaire peut encore y pousser sans passer par la CI
