@@ -20,3 +20,6 @@ La mémoire est comptée en limits : l'application existante doit pouvoir utilis
 Avec l'ancien plafond (7589 Mi), il ne restait que 197 Mi : ni Argo CD ni Flux ne tenaient. Il a été relevé avant
 l'installation, avec un seul redémarrage de k3s. Prometheus et Grafana ont été écartés : le serveur et les sites sont
 déjà surveillés par Beszel et Uptime Kuma.
+
+**À surveiller (29 décembre 2026)** : l'application existante a depuis un espace de plus, pour des sites PHP, avec un quota de 2560 Mi et
+500m. Il est vide et n'est pas compté ci-dessus. S'il se remplissait, il manquerait 1659 Mi et 100m, et son maximum ne serait plus garanti.
