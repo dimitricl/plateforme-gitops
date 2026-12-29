@@ -14,14 +14,8 @@ flowchart LR
     ss[Sealed Secrets] -->|identifiants du tunnel| cfd
     cfd --> demo
   end
-  subgraph labo [Labo, 3 VM x86 sur un PC, non public]
-    demo2[Démo x2]
-  end
-  rancher[Rancher, VM à part] -.->|affiche et gère| labo
-  argo -->|compte limité à l'espace demo| demo2
   argo -->|lit toutes les 15 s| gh
   demo -.->|télécharge l'image| ghcr
-  demo2 -.-> ghcr
   user[Visiteur] --> cf[Cloudflare] --> cfd
 ```
 
@@ -33,8 +27,6 @@ flowchart LR
 | Le cluster lit Git, GitHub n'atteint jamais le serveur | Aucun identifiant du serveur chez GitHub, aucun port ouvert |
 | Ansible pose le socle, Argo CD déploie les applications | Les définitions de ressources (CRD) et les droits demandent un administrateur ; un `git push` ne doit pas pouvoir les élargir |
 | Argo CD en mode « namespace » | Aucun ClusterRole : il ne voit que `argocd`, `cloudflared` et les espaces des sites |
-| Labo relié par un compte limité à `demo` | Le jeton d'Argo CD ne donne rien d'autre sur le labo ; il n'est pas dans Git |
-| Rancher ne gère que le labo | Il prend tous les droits sur un cluster importé et y ajoute un webhook dont dépend la création des pods |
 | Droits de Sealed Secrets réécrits | Ceux d'origine permettent de lire tous les Secrets du cluster |
 | Pas de Traefik | Le tunnel va directement vers le Service de chaque site |
 | Deux tunnels, remplacés un par un | L'autre garde le site en ligne ; le quota de 2 pods interdit d'en lancer un troisième |
@@ -47,5 +39,5 @@ flowchart LR
 - Chaque espace de noms a un quota, des limites par défaut, et refuse NodePort et LoadBalancer.
 - Le trafic réseau est fermé par défaut. Les sites ne peuvent rien appeler, et seul le tunnel peut les appeler.
 - Aucun accès vers les autres espaces de noms ni vers les réseaux privés, sauf l'API Kubernetes pour Argo CD et
-  Sealed Secrets, et l'API du labo pour Argo CD.
+  Sealed Secrets.
 - Tous les pods tournent sans root, sans droits supplémentaires.

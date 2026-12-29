@@ -7,8 +7,8 @@ Trois VM du panel cloud-hybrid (sur un PC Windows, Hyper-V) réunies en un clust
 | `labo-1` | serveur k3s, et machine d'où l'on lance Ansible |
 | `labo-2`, `labo-3` | agents |
 
-> **État : installé pour la première fois le 29 décembre 2026**, 3 nœuds `Ready`, Rancher en service. Le retrait
-> (`retirer-k3s.yml`) n'a pas encore été essayé.
+> **État : démonté.** Installé et testé le 29 décembre 2026 (3 nœuds `Ready`, Rancher en service), puis débranché d'Argo CD le même jour.
+> Le retrait de k3s seul (`retirer-k3s.yml`) n'a pas été essayé.
 
 ## 1. Créer les VM
 
