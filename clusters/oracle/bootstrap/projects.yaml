@@ -1,8 +1,9 @@
 # Argo CD creates an all-powerful "default" project unless one exists: this one allows nothing.
+# Empty lists, not an empty spec: otherwise what Argo CD already wrote there stays.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata: {name: default, namespace: argocd}
-spec: {}
+spec: {sourceRepos: [], destinations: [], clusterResourceWhitelist: []}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
