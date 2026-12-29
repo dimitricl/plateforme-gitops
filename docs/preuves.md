@@ -15,6 +15,7 @@ seconde (2 pour l'alerte), car la connexion du poste perdait des requêtes, mêm
 | Supprimer `production` ou la réécrire de force | Refusé par GitHub (essayé sur une branche jetable soumise à la même règle) ; la CI y pousse toujours |
 | Déployer un pod qui ne devient jamais prêt | Les 2 anciens pods continuent de servir ; **alerte 4 min 13 s** après le push, une seule ; message de retour à la normale 1 min 14 s après le `git revert` ; 1558 requêtes, 0 échec |
 | Arrêter les 3 VM du labo (29 décembre) | Démo publique : **208 requêtes sur 208** en 7 min 20 s ; aucune alerte ; Argo CD affiche toujours `demo-labo` en « Healthy », d'après son dernier état connu |
+| Arrêter une seule VM du labo (29 décembre) | La copie de l'autre VM répond toujours ; pod perdu marqué pour suppression après **5 min 01 s** (délai par défaut de Kubernetes), remplaçant démarré **15 s** plus tard sur une autre VM ; l'ancien disparaît au retour de la VM. Une première création a été refusée pendant 5 s : le webhook de Rancher ne répondait pas |
 | Supprimer un pod | De nouveau 2 pods prêts après **3,5 s**, 231 requêtes, 0 échec |
 
 ## Délai de mise en ligne
