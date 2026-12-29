@@ -34,7 +34,8 @@ seconde (2 pour l'alerte), car la connexion du poste perdait des requêtes, mêm
 
 ## Ajout d'un projet
 
-La [page d'état](https://etat.claverie.tech) est le premier projet ajouté avec `scripts/new-project`, depuis le modèle :
+Une page d'état ([dépôt](https://github.com/dimitricl/gitops-etat)) a été le premier projet ajouté avec `scripts/new-project`, depuis le modèle.
+Elle a été retirée le 29 décembre, car elle faisait double emploi :
 
 - en ligne dans le cluster 88 s après le lancement de la CI, sans correction à la main des 7 fichiers ;
 - démo : 1911 requêtes, aucune perdue, pendant l'ajout et le rechargement du tunnel ;
@@ -53,7 +54,7 @@ La [page d'état](https://etat.claverie.tech) est le premier projet ajouté avec
 - Depuis la démo : Internet, DNS, API Kubernetes, Argo CD, SSH du serveur et réseaux de l'application existante sont tous
   bloqués.
 - Depuis Argo CD : GitHub et l'API Kubernetes seulement.
-- Le tunnel ne connaît que `demo.claverie.tech` et `etat.claverie.tech`, et répond 404 au reste. Aucun Service n'est exposé hors du cluster.
+- Le tunnel ne connaît que `demo.claverie.tech`, et répond 404 au reste. Aucun Service n'est exposé hors du cluster.
 - Les sites déjà en production ont répondu de la même façon après chaque étape.
 
 ## Problèmes trouvés en route

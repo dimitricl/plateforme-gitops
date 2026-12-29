@@ -13,7 +13,7 @@ réservé aux sites en production, qui tournent hors de k3s.
 | Pods système (mémoire mesurée, CPU réservé) | -224 | -200 |
 | **Reste** | **3269** | **800** |
 | Utilisable avec 10 % de marge | 2942 | 720 |
-| **Plafond de la plateforme (quotas)** | **2368** | **400** |
+| **Plafond de la plateforme (quotas)** | **2176** | **370** |
 
 La mémoire est comptée en limits : l'application existante doit pouvoir utiliser tout son maximum.
 
@@ -22,4 +22,4 @@ l'installation, avec un seul redémarrage de k3s. Prometheus et Grafana ont ét�
 déjà surveillés par Beszel et Uptime Kuma.
 
 **À surveiller (29 décembre 2026)** : l'application existante a depuis un espace de plus, pour des sites PHP, avec un quota de 2560 Mi et
-500m. Il est vide et n'est pas compté ci-dessus. S'il se remplissait, il manquerait 1659 Mi et 100m, et son maximum ne serait plus garanti.
+500m. Il est vide et n'est pas compté ci-dessus. S'il se remplissait, il manquerait 1467 Mi et 70m, et son maximum ne serait plus garanti.
