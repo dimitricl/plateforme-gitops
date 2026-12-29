@@ -1,0 +1,4 @@
+# Real inventory and cluster access stay out of Git: the repository is public.
+ansible/inventory.yml
+ansible/inventory-rancher.yml
+*.kubeconfig

@@ -1,0 +1,93 @@
+# Installs Rancher on the single-node k3s of its own VM, after k3s.yml. For a lab: one replica, self-signed certificate.
+#   ansible-playbook -i inventory-rancher.yml k3s.yml rancher.yml
+- name: Install Rancher
+  hosts: labo_serveur
+  become: true
+  vars:
+    rancher_version: 2.16.0
+    # The first series that supports Kubernetes 1.37.
+    rancher_cert_manager_version: v1.22.0
+    # sslip.io answers with the address found in the name: nothing to declare, and the VM stays private.
+    rancher_hostname: rancher.{{ lab_ip }}.sslip.io
+  tasks:
+    - name: Refuse a VM that is not made for Rancher
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.hostname == inventory_hostname
+          - lab_ip in ansible_facts.all_ipv4_addresses
+          - groups['labo'] | length == 1
+          - not (k3s_disable | default(true))
+          - ansible_facts.memtotal_mb > 5500
+        fail_msg: Expected the Rancher VM, with 6 GB of memory and its own inventory (-i inventory-rancher.yml). Nothing was changed.
+
+    # k3s installs the charts it finds in this folder: no helm command needed.
+    - name: Declare cert-manager
+      ansible.builtin.copy:
+        dest: /var/lib/rancher/k3s/server/manifests/labo-cert-manager.yaml
+        mode: "0600"
+        content: |
+          apiVersion: helm.cattle.io/v1
+          kind: HelmChart
+          metadata:
+            name: cert-manager
+            namespace: kube-system
+          spec:
+            repo: https://charts.jetstack.io
+            chart: cert-manager
+            version: {{ rancher_cert_manager_version }}
+            targetNamespace: cert-manager
+            createNamespace: true
+            valuesContent: |
+              crds:
+                enabled: true
+
+    - name: Wait for cert-manager
+      ansible.builtin.command: k3s kubectl -n cert-manager rollout status deployment/cert-manager-webhook --timeout=20s
+      register: rancher_cert_manager
+      until: rancher_cert_manager.rc == 0
+      retries: 30
+      delay: 10
+      changed_when: false
+
+    # No bootstrap password here: Rancher makes a random one and keeps it in the cluster.
+    - name: Declare Rancher
+      ansible.builtin.copy:
+        dest: /var/lib/rancher/k3s/server/manifests/labo-rancher.yaml
+        mode: "0600"
+        content: |
+          apiVersion: helm.cattle.io/v1
+          kind: HelmChart
+          metadata:
+            name: rancher
+            namespace: kube-system
+          spec:
+            repo: https://releases.rancher.com/server-charts/stable
+            chart: rancher
+            version: {{ rancher_version }}
+            targetNamespace: cattle-system
+            createNamespace: true
+            valuesContent: |
+              hostname: {{ rancher_hostname }}
+              replicas: 1
+
+    - name: Wait for Rancher (several minutes, large images)
+      ansible.builtin.command: k3s kubectl -n cattle-system rollout status deployment/rancher --timeout=20s
+      register: rancher_rollout
+      until: rancher_rollout.rc == 0
+      retries: 60
+      delay: 10
+      changed_when: false
+
+    - name: Check that Rancher answers at its address
+      ansible.builtin.uri:
+        url: https://{{ rancher_hostname }}/ping
+        validate_certs: false   # its own authority, created a moment ago
+        return_content: true
+      register: rancher_ping
+      until: "'pong' in rancher_ping.content | default('')"
+      retries: 30
+      delay: 10
+
+    - name: Show the address
+      ansible.builtin.debug:
+        msg: https://{{ rancher_hostname }}

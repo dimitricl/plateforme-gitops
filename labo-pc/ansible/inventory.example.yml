@@ -1,0 +1,19 @@
+# Copy to inventory.yml (ignored by Git). No secret here: the k3s token is read on the server when the playbook runs.
+# Names and addresses: `hostname` and `ip -4 a` in each VM. The playbook runs from the first VM, which also is the k3s server.
+labo:
+  children:
+    labo_serveur:
+      hosts:
+        hcp-101:
+          ansible_connection: local
+          lab_ip: 10.77.0.101
+    labo_agents:
+      hosts:
+        hcp-102:
+          lab_ip: 10.77.0.102
+        hcp-103:
+          lab_ip: 10.77.0.103
+      vars:
+        ansible_host: "{{ lab_ip }}"
+        ansible_user: cloud
+        ansible_ssh_common_args: -o StrictHostKeyChecking=accept-new

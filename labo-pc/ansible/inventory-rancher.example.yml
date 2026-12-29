@@ -1,0 +1,12 @@
+# Copy to inventory-rancher.yml (ignored by Git). The Rancher VM is a k3s cluster of its own, and runs the playbooks itself.
+labo:
+  children:
+    labo_serveur:
+      hosts:
+        hcp-104:
+          ansible_connection: local
+          lab_ip: 10.77.0.104
+          # Rancher is reached through Traefik, which the lab cluster does without.
+          k3s_disable: false
+    labo_agents:
+      hosts: {}

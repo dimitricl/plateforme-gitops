@@ -1,0 +1,104 @@
+# One k3s server, then two agents. Safe to run again. Never upgrades an existing k3s: it stops if the version differs.
+- name: Install k3s
+  hosts: labo_serveur:labo_agents
+  become: true
+  vars:
+    # Same version as the production cluster; Rancher 2.16 supports 1.35 to 1.37 (see README.md).
+    k3s_version: v1.37.3+k3s1
+    k3s_installer_sha256: ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b
+    k3s_is_server: "{{ inventory_hostname in groups['labo_serveur'] }}"
+    k3s_service: "{{ 'k3s' if k3s_is_server else 'k3s-agent' }}"
+  # The server must be up before an agent joins it.
+  serial: 1
+  tasks:
+    - name: Refuse any machine that is not one of the lab VMs
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.architecture == 'x86_64'
+          - ansible_facts.distribution_version == '24.04'
+          - ansible_facts.hostname == inventory_hostname
+          - lab_ip in ansible_facts.all_ipv4_addresses
+        fail_msg: This is not the expected lab VM. Nothing was changed.
+
+    - name: Look for an installed k3s
+      ansible.builtin.command: /usr/local/bin/k3s --version
+      register: k3s_installed
+      changed_when: false
+      failed_when: false
+
+    - name: Refuse to change the version of an installed k3s
+      ansible.builtin.assert:
+        that: k3s_installed.rc != 0 or k3s_version in k3s_installed.stdout
+        fail_msg: Another version of k3s is installed. Run retirer-k3s.yml first.
+
+    - name: Find the network card of the lab address
+      ansible.builtin.command: ip -o -4 address show to {{ lab_ip }}
+      register: k3s_card
+      changed_when: false
+
+    - name: Read the join token on the server
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      delegate_to: "{{ groups['labo_serveur'][0] }}"
+      register: k3s_token
+      no_log: true
+      when: not k3s_is_server
+
+    - name: Create the configuration folder
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        mode: "0755"
+
+    - name: Write the configuration
+      ansible.builtin.template:
+        src: config.yaml.j2
+        dest: /etc/rancher/k3s/config.yaml
+        mode: "0600"
+      no_log: true
+      register: k3s_config
+
+    - name: Download the installer of this exact version
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version | urlencode }}/install.sh
+        dest: /usr/local/sbin/k3s-install.sh
+        checksum: sha256:{{ k3s_installer_sha256 }}
+        mode: "0700"
+
+    # The installer checks the binary against the checksums published with the release.
+    - name: Install k3s
+      ansible.builtin.command:
+        cmd: /usr/local/sbin/k3s-install.sh {{ 'server' if k3s_is_server else 'agent' }}
+        creates: /etc/systemd/system/{{ k3s_service }}.service
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+      register: k3s_install
+
+    - name: Make sure k3s runs, with its current configuration
+      ansible.builtin.systemd_service:
+        name: "{{ k3s_service }}"
+        enabled: true
+        state: "{{ 'restarted' if k3s_config is changed and k3s_install is not changed else 'started' }}"
+
+- name: Check the cluster
+  hosts: labo_serveur
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Wait for the three nodes
+      ansible.builtin.command: k3s kubectl wait --for=condition=Ready --timeout=10s node/{{ item }}
+      loop: "{{ groups['labo'] }}"
+      register: k3s_ready
+      until: k3s_ready.rc == 0
+      retries: 18
+      delay: 10
+      changed_when: false
+
+    - name: List the nodes
+      ansible.builtin.command: k3s kubectl get nodes -o wide
+      register: k3s_nodes
+      changed_when: false
+
+    - name: Show the nodes
+      ansible.builtin.debug:
+        var: k3s_nodes.stdout_lines

@@ -10,6 +10,7 @@ data:
   subscriptions: |
     - recipients: [telegram]
       triggers: [on-problem, on-recovered]
+      selector: cluster!=labo # the lab is often switched off: that is not a problem
   # Argo CD remembers what it sent in the "notified" annotation. Once sent, the problem lasts until everything is normal again:
   # no second alert while it goes from "failed" to "degraded" or "progressing".
   trigger.on-problem: |
