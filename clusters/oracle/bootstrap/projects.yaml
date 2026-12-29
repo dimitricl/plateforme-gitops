@@ -27,6 +27,18 @@ spec:
     - {group: networking.k8s.io, kind: NetworkPolicy}
     - {group: bitnami.com, kind: SealedSecret}
 ---
+# The lab cluster on the PC: the demo, and nothing else.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: labo, namespace: argocd}
+spec:
+  sourceRepos: [https://github.com/dimitricl/plateforme-gitops.git]
+  destinations: [{name: labo, namespace: demo}]
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: "", kind: Service}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+---
 # An external repository can only deploy into its own namespace.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
