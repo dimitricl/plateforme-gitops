@@ -14,6 +14,7 @@ seconde (2 pour l'alerte), car la connexion du poste perdait des requêtes, mêm
 | Ne changer que la documentation | [Contrôles faits, image et déploiement sautés](https://github.com/dimitricl/plateforme-gitops/actions/runs/51864772547) ; `production` inchangée |
 | Supprimer `production` ou la réécrire de force | Refusé par GitHub (essayé sur une branche jetable soumise à la même règle) ; la CI y pousse toujours |
 | Déployer un pod qui ne devient jamais prêt | Les 2 anciens pods continuent de servir ; **alerte 4 min 13 s** après le push, une seule ; message de retour à la normale 1 min 14 s après le `git revert` ; 1558 requêtes, 0 échec |
+| Arrêter les 3 VM du labo (29 décembre) | Démo publique : **208 requêtes sur 208** en 7 min 20 s ; aucune alerte ; Argo CD affiche toujours `demo-labo` en « Healthy », d'après son dernier état connu |
 | Supprimer un pod | De nouveau 2 pods prêts après **3,5 s**, 231 requêtes, 0 échec |
 
 ## Délai de mise en ligne
