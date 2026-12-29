@@ -1,6 +1,6 @@
 # Written by Ansible (labo-pc/ansible/k3s.yml).
 node-ip: {{ lab_ip }}
-# The other card gets a new address at each start of the PC: the cluster must not use it.
+# Explicit, so that a card added later (a private network of the panel) is never used by the cluster.
 flannel-iface: {{ k3s_card.stdout.split()[1] }}
 {% if k3s_is_server %}
 write-kubeconfig-mode: "0600"
