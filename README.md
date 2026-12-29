@@ -10,11 +10,11 @@ Démo : https://demo.claverie.tech
 1. **Contrôle** : [Sentinelle CI](https://github.com/dimitricl/sentinelle-ci) cherche secrets, erreurs de Dockerfile et
    dépendances vulnérables. S'il échoue, rien n'est construit.
 2. **Tests** : tests unitaires, puis validation des manifestes avec kubeconform.
-3. **Image** (sauf si seule la documentation change) : construite pour ARM64 (serveur) et x86 (labo), publiée sur GHCR avec le SHA du commit comme tag.
+3. **Image** (sauf si seule la documentation change) : construite pour ARM64 (serveur) et x86, publiée sur GHCR avec le SHA du commit comme tag.
 4. **Publication** : la CI copie le commit testé, avec ce SHA, dans la branche `production`.
 5. **Déploiement** : Argo CD, dans le cluster, suit cette branche et applique le changement. GitHub n'a aucun accès au serveur.
 
-La démo part aussi sur un second cluster, un [labo de trois VM](labo-pc/README.md) vu dans Rancher. Il n'est pas public.
+La démo est aussi partie sur un second cluster, un [labo de trois VM](labo-pc/README.md) vu dans Rancher, testé puis démonté le 29 décembre 2026.
 
 Revenir en arrière, c'est `git revert`.
 
@@ -33,7 +33,7 @@ Un dépôt créé depuis [gitops-modele](https://github.com/dimitricl/gitops-mod
 | `clusters/oracle/` | Projets et applications Argo CD (app of apps) |
 | `platform/` | Argo CD, Sealed Secrets, cloudflared |
 | `apps/demo/` | Code, tests, Dockerfile et manifestes de la démo |
-| `labo-pc/` | Cluster k3s de labo : trois VM sur un PC Windows ([étapes](labo-pc/README.md)) |
+| `labo-pc/` | De quoi remonter le labo k3s, démonté : trois VM sur un PC Windows ([étapes](labo-pc/README.md)) |
 | `scripts/` | Validation des manifestes, ajout d'un projet en une commande |
 | `docs/` | [Architecture](docs/architecture.md), [exploitation](docs/exploitation.md), [budget](docs/budget.md), [preuves](docs/preuves.md) |
 
@@ -46,7 +46,7 @@ Un dépôt créé depuis [gitops-modele](https://github.com/dimitricl/gitops-mod
 
 ## Limites
 
-- Un seul serveur public, donc pas de haute disponibilité : le labo a sa copie de la démo, mais ne prend pas le relais.
+- Un seul serveur public, donc pas de haute disponibilité.
 - La CI ne vérifie pas que le site affiche la nouvelle version : Cloudflare bloque les machines de GitHub
   ([preuves](docs/preuves.md)). C'est Argo CD qui alerte si un déploiement bloque ([alertes](docs/exploitation.md#alertes)).
 - `production` ne peut être ni supprimée ni réécrite, mais le propriétaire peut encore y pousser sans passer par la CI
