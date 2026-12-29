@@ -4,8 +4,10 @@ node-ip: {{ lab_ip }}
 flannel-iface: {{ k3s_card.stdout.split()[1] }}
 {% if k3s_is_server %}
 write-kubeconfig-mode: "0600"
+{% if k3s_disable | default(true) %}
 # Same choice as the production cluster, so that the demo behaves the same on both.
 disable: [traefik, servicelb]
+{% endif %}
 {% else %}
 server: https://{{ hostvars[groups['labo_serveur'][0]].lab_ip }}:6443
 token: {{ k3s_token.content | b64decode | trim }}

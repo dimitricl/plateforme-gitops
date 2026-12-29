@@ -7,7 +7,8 @@ Trois VM du panel cloud-hybrid (sur un PC Windows, Hyper-V) réunies en un clust
 | `labo-1` | serveur k3s, et machine d'où l'on lance Ansible |
 | `labo-2`, `labo-3` | agents |
 
-> **État : installé pour la première fois le 29 décembre 2026**, 3 nœuds `Ready`. Le retrait (`retirer-k3s.yml`) n'a pas encore été essayé.
+> **État : installé pour la première fois le 29 décembre 2026**, 3 nœuds `Ready`. Le retrait (`retirer-k3s.yml`) et Rancher
+> (`rancher.yml`) n'ont pas encore été essayés.
 
 ## 1. Créer les VM
 
@@ -63,6 +64,40 @@ sudo k3s kubectl get nodes
 sudo k3s kubectl get pods -A
 ```
 
+## 5. Rancher, dans une quatrième VM (facultatif)
+
+VM du panel nommée `rancher` : Ubuntu 24.04, 4 vCPU, **6 Go** de RAM, 30 Go de disque. Elle a son propre k3s, séparé du labo. Depuis ton
+ordinateur, avec `IP4` son adresse :
+
+```sh
+scp -r -P PORT UTILISATEUR@SERVEUR:src/plateforme-gitops/labo-pc/ansible rancher-ansible
+scp -r rancher-ansible cloud@IP4:
+ssh cloud@IP4
+```
+
+Dans la VM :
+
+```sh
+sudo apt update && sudo apt install -y ansible-core
+chmod -R go-w ~/rancher-ansible
+cd ~/rancher-ansible
+ls inventory-rancher.yml       # absent : le créer à partir de inventory-rancher.example.yml
+ansible-playbook -i inventory-rancher.yml k3s.yml rancher.yml
+```
+
+Résultat attendu : `failed=0` et l'adresse `https://rancher.IP4.sslip.io`. Le mot de passe de la première connexion, à ne copier nulle part :
+
+```sh
+sudo k3s kubectl get secret -n cattle-system bootstrap-secret -o go-template='{{.data.bootstrapPassword|base64decode}}{{"\n"}}'
+```
+
+Le navigateur signale un certificat inconnu : c'est normal, Rancher a créé le sien. L'adresse ne répond que depuis Tailscale.
+
+**Ajouter le labo** : menu ☰, **Cluster Management**, **Import Existing**, **Generic**, nom `labo`, **Create**. Copier la commande qui commence
+par `curl --insecure` et la lancer sur `labo-1`, en remplaçant `kubectl` par `sudo k3s kubectl`.
+
+**Retirer Rancher** : supprimer sa VM dans le panel. Si le labo y était ajouté, le supprimer d'abord dans Rancher.
+
 ## Au quotidien
 
 Arrêter et démarrer les 3 VM depuis le panel. Le cluster repart seul.
@@ -90,4 +125,5 @@ Arrêter et démarrer les 3 VM depuis le panel. Le cluster repart seul.
   [ses notes](https://github.com/rancher/rancher/releases/tag/v2.16.0) annoncent Kubernetes 1.37 et son chart Helm accepte tout ce qui précède 1.38.
 - **Réseau des pods en VXLAN** (réglage par défaut de k3s) : le commutateur du panel ne laisse passer que les adresses des VM.
 - **Traefik et ServiceLB désactivés**, comme en production : la démo se comporte de la même façon des deux côtés.
-- **Limite connue** : le panel interdit aux VM de joindre Tailscale. À régler avant d'y brancher Rancher.
+- **Rancher dans une VM du panel** : les VM d'un même propriétaire se voient, alors que le panel leur interdit de joindre Tailscale.
+- **cert-manager v1.22** : première série qui accepte Kubernetes 1.37.
